@@ -1678,7 +1678,8 @@
       const activePocketContribs = state.annualGoals
         .filter(g => (g.contributionPerQ || 0) > 0 && !g.paused)
         .reduce((s, g) => s + (state.mode === 'MES' ? (g.contributionPerQ || 0) * 2 : (g.contributionPerQ || 0)), 0);
-      const freeMargin = totalInc - essentialExp - ccPeriodImpact - activePocketContribs;
+      const freeMargin = totalInc - cashExp - ccPeriodImpact - activePocketContribs;
+      const totalOutflow = cashExp + ccPeriodImpact + activePocketContribs;
       const marginPct = totalInc > 0 ? Math.round((freeMargin / totalInc) * 100) : 0;
 
       // KPI Grid
@@ -1694,11 +1695,11 @@
 
         <div class="card p-4 space-y-1.5">
           <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Gastos efectivo/débito</span>
+            <span>Total salidas (${state.mode})</span>
             <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="banknote" class="w-4 h-4"></i></span>
           </div>
-          <div class="text-2xl font-bold text-slate-900 tabular-nums">${fmtCOP(cashExp)}</div>
-          <div class="text-[11px] text-slate-500 tabular-nums">Prom. qna (${state.avgWindow}m): ${fmtShortCOP(avgs.avgQuincenaExpense)}</div>
+          <div class="text-2xl font-bold text-slate-900 tabular-nums">${fmtCOP(totalOutflow)}</div>
+          <div class="text-[11px] text-slate-500 tabular-nums">Efectivo: ${fmtShortCOP(cashExp)} · TC: ${fmtShortCOP(ccPeriodImpact)} · Bols.: ${fmtShortCOP(activePocketContribs)}</div>
         </div>
 
         <div class="card p-4 space-y-1.5">
@@ -1712,11 +1713,11 @@
 
         <div class="card p-4 space-y-1.5 bg-slate-900 text-white border-slate-800">
           <div class="flex items-center justify-between text-xs font-semibold text-slate-300">
-            <span>Margen libre / ahorro</span>
+            <span>Disponible real (${state.mode})</span>
             <span class="w-7 h-7 rounded-lg bg-white/10 text-teal-300 flex items-center justify-center"><i data-lucide="shield-check" class="w-4 h-4"></i></span>
           </div>
           <div class="text-2xl font-bold tabular-nums ${freeMargin >= 0 ? 'text-teal-300' : 'text-rose-400'}">${fmtCOP(freeMargin)}</div>
-          <div class="text-[11px] text-slate-300">Tras esenciales + TC + bolsillos (${fmtShortCOP(activePocketContribs)}) · <strong>${marginPct}%</strong> libre</div>
+          <div class="text-[11px] text-slate-300 tabular-nums">Ingr. − Efectivo − TC (${fmtShortCOP(ccPeriodImpact)}) − Bols. · <strong>${marginPct}%</strong> libre</div>
         </div>
       `;
 
@@ -1893,17 +1894,19 @@
 
       const incT = baseList.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
       const cashT = baseList.filter(t => t.type === 'expense' && t.payment === 'cash').reduce((s, t) => s + t.amount, 0);
-      const ccT = baseList.filter(t => t.type === 'expense' && t.payment !== 'cash').reduce((s, t) => s + t.amount, 0);
+      const totalCCAll = Object.keys(state.cards || {}).reduce((s, cid) => s + computeCardSummary(cid).totalCurrent, 0);
+      const ccQuotaPeriod = state.mode === 'MES' ? totalCCAll : Math.round(totalCCAll / 2);
+      const netAvail = incT - cashT - ccQuotaPeriod;
 
       document.getElementById('ledgerMiniStats').innerHTML = `
         <div class="card px-4 py-3 flex justify-between items-center">
           <div><div class="text-[11px] font-semibold text-slate-400 uppercase">Ingresos</div><div class="text-lg font-bold text-emerald-700 tabular-nums">${fmtCOP(incT)}</div></div>
         </div>
         <div class="card px-4 py-3 flex justify-between items-center">
-          <div><div class="text-[11px] font-semibold text-slate-400 uppercase">Efectivo / Débito</div><div class="text-lg font-bold text-rose-600 tabular-nums">${fmtCOP(cashT)}</div></div>
+          <div><div class="text-[11px] font-semibold text-slate-400 uppercase">Efectivo + Cuota TC</div><div class="text-lg font-bold text-rose-600 tabular-nums">${fmtCOP(cashT + ccQuotaPeriod)}</div><div class="text-[10px] text-slate-400 tabular-nums">Efec: ${fmtShortCOP(cashT)} · TC: ${fmtShortCOP(ccQuotaPeriod)}</div></div>
         </div>
         <div class="card px-4 py-3 flex justify-between items-center">
-          <div><div class="text-[11px] font-semibold text-slate-400 uppercase">Compras con TC</div><div class="text-lg font-bold text-violet-700 tabular-nums">${fmtCOP(ccT)}</div></div>
+          <div><div class="text-[11px] font-semibold text-slate-400 uppercase">Disponible real</div><div class="text-lg font-bold ${netAvail >= 0 ? 'text-teal-700' : 'text-rose-600'} tabular-nums">${fmtCOP(netAvail)}</div></div>
         </div>
       `;
 
