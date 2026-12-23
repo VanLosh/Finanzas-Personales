@@ -51,9 +51,9 @@
       <!-- Desktop Navigation -->
       <nav class="hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
         <button data-view="resumen" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition tab-active">Resumen</button>
-        <button data-view="quincena" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition tab-inactive">Quincena</button>
+        <button data-view="quincena" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition tab-inactive">Efectivo</button>
         <button data-view="items" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition tab-inactive">Promedios y Fondos</button>
-        <button data-view="tarjetas" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition tab-inactive">Tarjetas</button>
+        <button data-view="tarjetas" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition tab-inactive">Tarjetas de crédito</button>
         <button data-view="config" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition tab-inactive">Configuración</button>
       </nav>
 
@@ -67,9 +67,9 @@
     <!-- Mobile / Tablet Navigation -->
     <div class="lg:hidden border-t border-slate-100 px-3 py-2 flex items-center gap-1 overflow-x-auto bg-slate-50">
       <button data-view="resumen" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition tab-active">Resumen</button>
-      <button data-view="quincena" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition tab-inactive">Quincena</button>
+      <button data-view="quincena" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition tab-inactive">Efectivo</button>
       <button data-view="items" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition tab-inactive">Promedios y Fondos</button>
-      <button data-view="tarjetas" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition tab-inactive">Tarjetas</button>
+      <button data-view="tarjetas" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition tab-inactive">Tarjetas de crédito</button>
       <button data-view="config" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition tab-inactive">Configuración</button>
     </div>
   </header>
@@ -328,21 +328,36 @@
       <section class="grid grid-cols-1 lg:grid-cols-2 gap-5" id="creditCardsGrid"></section>
 
       <section class="card overflow-hidden">
-        <div class="p-5 border-b border-slate-100">
-          <h2 class="text-base font-bold text-slate-900">Compras recientes con tarjeta y cuotas proyectadas</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Cada compra se ubica automáticamente en el ciclo de corte correcto (Nu día 20 · Rappi día 30).</p>
+        <div class="p-5 border-b border-slate-100 space-y-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Compras con tarjeta de crédito (control y cuotas restantes)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Separadas de tu efectivo para consultar rápido en qué usas el cupo y cuántas cuotas le quedan a cada compra.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-wrap">
+            <div class="relative flex-1 min-w-[200px]">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="ccSearchInput" placeholder="Buscar compra por concepto..." class="w-full pl-9 pr-3 py-1.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30" />
+            </div>
+            <select id="ccFilterCard" class="text-xs sm:text-sm border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white">
+              <option value="ALL">Todas las tarjetas</option>
+            </select>
+            <select id="ccFilterCategory" class="text-xs sm:text-sm border border-slate-200 rounded-xl px-2.5 py-1.5 bg-white">
+              <option value="ALL">Todas las categorías</option>
+            </select>
+          </div>
         </div>
         <div class="overflow-x-auto table-scroll">
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
               <tr>
-                <th class="px-5 py-3 font-semibold">Fecha</th>
-                <th class="px-4 py-3 font-semibold">Tarjeta</th>
-                <th class="px-4 py-3 font-semibold">Concepto</th>
-                <th class="px-4 py-3 font-semibold text-center">Cuotas</th>
-                <th class="px-4 py-3 font-semibold">1er corte</th>
-                <th class="px-4 py-3 font-semibold text-right">Total</th>
-                <th class="px-5 py-3 font-semibold text-right">Cuota est./mes</th>
+                <th class="px-4 py-3 font-semibold">Fecha</th>
+                <th class="px-3 py-3 font-semibold">Tarjeta</th>
+                <th class="px-3 py-3 font-semibold">Concepto</th>
+                <th class="px-3 py-3 font-semibold">Categoría</th>
+                <th class="px-3 py-3 font-semibold text-center">Cuotas / Restantes</th>
+                <th class="px-3 py-3 font-semibold text-right">Total</th>
+                <th class="px-3 py-3 font-semibold text-right">Cuota est.</th>
+                <th class="px-4 py-3 font-semibold text-right">Acciones</th>
               </tr>
             </thead>
             <tbody id="ccTransactionsBody" class="divide-y divide-slate-100"></tbody>
@@ -1464,12 +1479,18 @@
         else if (firstCut > activeMk) addedToNext += cuota;
       });
 
+      const paidRec = (card.paidPeriods && card.paidPeriods[activeMk]) ? card.paidPeriods[activeMk] : null;
+      const liveTotal = (card.baseStatement || 0); // Monto exacto del extracto/cuota manual (no suma automático)
+
       return {
         card,
         base: card.baseStatement || 0,
         addedToCurrent,
         addedToNext,
-        totalCurrent: (card.baseStatement || 0) + addedToCurrent,
+        liveTotal,
+        paidRec,
+        isPaid: Boolean(paidRec),
+        totalCurrent: paidRec ? paidRec.amount : liveTotal,
         txs: cardTxs.sort((a, b) => b.date.localeCompare(a.date))
       };
     }
@@ -1995,7 +2016,9 @@
       const fType = document.getElementById('filterType').value;
       const fPay = document.getElementById('filterPayment').value;
 
+      // En "Efectivo" solo viven movimientos en efectivo/débito (las compras con TC van aparte a "Tarjetas de crédito")
       const filtered = baseList.filter(t => {
+        if (t.type === 'expense' && (t.payment || 'cash') !== 'cash') return false;
         if (fType !== 'ALL' && t.type !== fType) return false;
         if (fPay !== 'ALL' && (t.payment || 'cash') !== fPay) return false;
         if (q && !`${t.item} ${t.category} ${t.subcategory}`.toLowerCase().includes(q)) return false;
@@ -2044,6 +2067,7 @@
                     <div class="flex items-center gap-1.5">
                       <span>${labelText}</span>
                       <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${card.color}">Pago TC</span>
+                      ${computeCardSummary(cid).isPaid ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">✓ Pagado</span>' : ''}
                     </div>
                   </td>
                   <td class="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap">Tarjetas · Cuota ${state.mode}</td>
@@ -2052,7 +2076,10 @@
                   </td>
                   <td class="px-3 py-2.5 text-right text-xs text-slate-400 tabular-nums">—</td>
                   <td class="px-3 py-2.5 text-right font-bold tabular-nums whitespace-nowrap" style="color:${card.color}">-${fmtCOP(amt)}</td>
-                  <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                  <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+                    <button data-toggle-card-paid="${cid}" class="px-2 py-1 rounded-lg text-[10px] font-semibold border transition ${computeCardSummary(cid).isPaid ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100' : 'bg-white border-teal-200 text-teal-700 hover:bg-teal-50'}">
+                      ${computeCardSummary(cid).isPaid ? 'Deshacer' : 'Marcar pagado'}
+                    </button>
                     <button data-goto-cards="1" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Ajustar</button>
                   </td>
                 </tr>`;
@@ -2099,6 +2126,7 @@
       }).join('');
 
       body.querySelectorAll('[data-goto-cards]').forEach(b => b.addEventListener('click', () => switchView('tarjetas')));
+      body.querySelectorAll('[data-toggle-card-paid]').forEach(b => b.addEventListener('click', () => toggleCardPaidForPeriod(b.dataset.toggleCardPaid)));
       body.querySelectorAll('[data-edit-tx]').forEach(b => b.addEventListener('click', () => openTxModal(b.dataset.editTx)));
       body.querySelectorAll('[data-del-tx]').forEach(b => b.addEventListener('click', () => {
         const tx = state.transactions.find(x => x.id === b.dataset.delTx);
@@ -2244,6 +2272,23 @@
       `).join('');
     }
 
+    function toggleCardPaidForPeriod(cardId) {
+      const card = state.cards[cardId];
+      if (!card) return;
+      const mk = getMonthKey(state.year, state.month);
+      if (!card.paidPeriods) card.paidPeriods = {};
+      if (card.paidPeriods[mk]) {
+        delete card.paidPeriods[mk];
+        saveState(); render();
+        showToast(`${card.name}: pago de ${MONTH_NAMES[state.month]} ${state.year} reabierto`);
+      } else {
+        const s = computeCardSummary(cardId);
+        card.paidPeriods[mk] = { amount: s.liveTotal, paidAt: new Date().toISOString().slice(0, 10) };
+        saveState(); render();
+        showToast(`${card.name} marcada como PAGADA (${fmtCOP(s.liveTotal)}). Ya puedes cambiar la cuota base para el próximo mes sin afectar ${MONTH_NAMES[state.month]}.`);
+      }
+    }
+
     function renderTarjetas() {
       const summaries = Object.keys(state.cards || {}).map(cid => computeCardSummary(cid));
       const grid = document.getElementById('creditCardsGrid');
@@ -2266,8 +2311,8 @@
               </div>
               <div class="flex items-start gap-2 shrink-0">
                 <div class="text-right">
-                  <div class="text-[11px] text-slate-400">Cuota proyectada mes</div>
-                  <div class="text-xl font-bold text-slate-900 tabular-nums">${fmtCOP(s.totalCurrent)}</div>
+                  <div class="text-[11px] ${s.isPaid ? 'text-emerald-600 font-bold' : 'text-slate-400'}">${s.isPaid ? '✓ Pagado (congelado)' : 'Cuota proyectada mes'}</div>
+                  <div class="text-xl font-bold ${s.isPaid ? 'text-emerald-700' : 'text-slate-900'} tabular-nums">${fmtCOP(s.totalCurrent)}</div>
                 </div>
                 <div class="flex flex-col gap-0.5">
                   <button data-edit-card="${s.card.id}" class="p-1 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 transition" title="Editar tarjeta"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
@@ -2299,10 +2344,18 @@
                 <input type="number" min="0" step="1" data-card-defer="${s.card.id}" value="${s.card.deferToOtherQ || 0}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold tabular-nums" />
               </div>
             </div>
-            <div class="flex justify-between text-xs text-slate-600 pt-1 border-t border-slate-100 tabular-nums">
-              <span>+ Nuevas cuotas este corte: <strong>${fmtCOP(s.addedToCurrent)}</strong></span>
-              <span>Próximo corte: <strong>${fmtCOP(s.addedToNext)}</strong></span>
+            <div class="flex items-center justify-between gap-2 text-xs pt-2 border-t border-slate-100 flex-wrap">
+              <div class="text-slate-600 tabular-nums">
+                <span>Ref. nuevas cuotas: <strong>${fmtCOP(s.addedToCurrent)}</strong></span>
+                <span class="mx-1.5 text-slate-300">·</span>
+                <span>Próx. corte: <strong>${fmtCOP(s.addedToNext)}</strong></span>
+              </div>
+              <button data-toggle-card-paid="${s.card.id}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${s.isPaid ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-teal-600 text-white hover:bg-teal-700'}">
+                <i data-lucide="${s.isPaid ? 'check-circle-2' : 'lock'}" class="w-3.5 h-3.5"></i>
+                ${s.isPaid ? `Pagado en ${MONTH_NAMES[state.month]} (deshacer)` : `Marcar pagado (${MONTH_NAMES[state.month]})`}
+              </button>
             </div>
+            ${s.isPaid ? `<p class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-xl px-3 py-1.5">Este pago quedó congelado en <strong>${fmtCOP(s.totalCurrent)}</strong>. Puedes editar la <strong>Cuota base actual</strong> arriba para proyectar el próximo mes sin alterar ${MONTH_NAMES[state.month]}.</p>` : ''}
             <div class="pt-3 border-t border-slate-100 space-y-2">
               <div class="flex items-center justify-between text-[11px]">
                 <span class="font-bold uppercase tracking-wider text-slate-500">Cupo usado en el ciclo</span>
@@ -2333,6 +2386,7 @@
             saveState(); render(); showToast('Quincena de pago actualizada');
           });
         });
+        grid.querySelectorAll('[data-toggle-card-paid]').forEach(b => b.addEventListener('click', () => toggleCardPaidForPeriod(b.dataset.toggleCardPaid)));
         grid.querySelectorAll('[data-card-defer]').forEach(inp => {
           inp.addEventListener('change', () => {
             state.cards[inp.dataset.cardDefer].deferToOtherQ = Math.max(0, Math.round(Number(inp.value) || 0));
@@ -2387,25 +2441,82 @@
         });
       }
 
-      const allCC = summaries.flatMap(s => s.txs).sort((a, b) => b.date.localeCompare(a.date));
-      document.getElementById('ccTransactionsBody').innerHTML = allCC.length === 0
-        ? `<tr><td colspan="7" class="px-5 py-8 text-center text-xs text-slate-400">Sin compras con tarjeta registradas.</td></tr>`
+      // Populate filter dropdowns in Tarjetas de crédito
+      const ccCardSel = document.getElementById('ccFilterCard');
+      const prevCardF = ccCardSel ? (ccCardSel.value || 'ALL') : 'ALL';
+      if (ccCardSel) {
+        ccCardSel.innerHTML = `<option value="ALL">Todas las tarjetas</option>` +
+          Object.values(state.cards || {}).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        ccCardSel.value = (prevCardF === 'ALL' || state.cards[prevCardF]) ? prevCardF : 'ALL';
+      }
+      const ccCatSel = document.getElementById('ccFilterCategory');
+      const prevCatF = ccCatSel ? (ccCatSel.value || 'ALL') : 'ALL';
+      if (ccCatSel) {
+        const cats = Object.keys(state.categories.expense || {});
+        ccCatSel.innerHTML = `<option value="ALL">Todas las categorías</option>` +
+          cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        ccCatSel.value = (prevCatF === 'ALL' || cats.includes(prevCatF)) ? prevCatF : 'ALL';
+      }
+
+      const ccSearch = (document.getElementById('ccSearchInput')?.value || '').trim().toLowerCase();
+      const ccCardFilter = ccCardSel ? ccCardSel.value : 'ALL';
+      const ccCatFilter = ccCatSel ? ccCatSel.value : 'ALL';
+
+      const activeMonthIdx = state.year * 12 + state.month;
+      const allCC = summaries.flatMap(s => s.txs)
+        .filter(t => {
+          if (ccCardFilter !== 'ALL' && t.payment !== ccCardFilter) return false;
+          if (ccCatFilter !== 'ALL' && t.category !== ccCatFilter) return false;
+          if (ccSearch && !`${t.item} ${t.category} ${t.subcategory}`.toLowerCase().includes(ccSearch)) return false;
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const ccBody = document.getElementById('ccTransactionsBody');
+      ccBody.innerHTML = allCC.length === 0
+        ? `<tr><td colspan="8" class="px-5 py-8 text-center text-xs text-slate-400">Sin compras con tarjeta que coincidan con el filtro.</td></tr>`
         : allCC.map(t => {
             const card = state.cards[t.payment];
             if (!card) return '';
-            const cuota = estimateMonthlyInstallment(t.amount, t.installments, card.rateMonthlyPct);
+            const nInst = Math.max(1, Number(t.installments) || 1);
+            const cuota = estimateMonthlyInstallment(t.amount, nInst, card.rateMonthlyPct);
+            const firstCut = getFirstCutMonth(t.date, t.payment);
+            const [fy, fm] = firstCut.split('-').map(Number);
+            const startIdx = fy * 12 + (fm - 1);
+            const elapsed = Math.max(0, activeMonthIdx - startIdx + 1);
+            const remaining = Math.max(0, nInst - elapsed);
+            const remBadge = remaining === 0
+              ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">Saldada</span>`
+              : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">Quedan ${remaining}</span>`;
+
             return `
-              <tr>
-                <td class="px-5 py-2.5 text-xs text-slate-500 tabular-nums">${formatDateES(t.date)}</td>
-                <td class="px-4 py-2.5 text-xs font-semibold"><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${card.color}"></span>${card.name}</td>
-                <td class="px-4 py-2.5 font-medium text-slate-900">${t.item}</td>
-                <td class="px-4 py-2.5 text-center text-xs">${t.installments || 1}</td>
-                <td class="px-4 py-2.5 text-xs text-slate-600 tabular-nums">${getFirstCutMonth(t.date, t.payment)}</td>
-                <td class="px-4 py-2.5 text-right text-xs text-slate-500 tabular-nums">${fmtCOP(t.amount)}</td>
-                <td class="px-5 py-2.5 text-right font-bold text-slate-900 tabular-nums">${fmtCOP(cuota)}</td>
+              <tr class="hover:bg-slate-50/70 transition">
+                <td class="px-4 py-2.5 text-xs text-slate-500 tabular-nums whitespace-nowrap">${formatDateES(t.date)}</td>
+                <td class="px-3 py-2.5 text-xs font-semibold whitespace-nowrap"><span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${card.color}"></span>${card.name}</td>
+                <td class="px-3 py-2.5 font-medium text-slate-900">${t.item}</td>
+                <td class="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap">${t.category} <span class="text-slate-300">·</span> ${t.subcategory}</td>
+                <td class="px-3 py-2.5 text-center text-xs whitespace-nowrap">
+                  <span class="font-semibold text-slate-800">${nInst}c</span> ${remBadge}
+                </td>
+                <td class="px-3 py-2.5 text-right text-xs text-slate-500 tabular-nums whitespace-nowrap">${fmtCOP(t.amount)}</td>
+                <td class="px-3 py-2.5 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">${fmtCOP(cuota)}</td>
+                <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                  <button data-edit-cc="${t.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50" title="Editar"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                  <button data-del-cc="${t.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Eliminar"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </td>
               </tr>
             `;
           }).join('');
+
+      ccBody.querySelectorAll('[data-edit-cc]').forEach(b => b.addEventListener('click', () => openTxModal(b.dataset.editCc)));
+      ccBody.querySelectorAll('[data-del-cc]').forEach(b => b.addEventListener('click', () => {
+        const tx = state.transactions.find(x => x.id === b.dataset.delCc);
+        if (!tx) return;
+        openConfirm('Eliminar compra con tarjeta', `¿Eliminar "${tx.item}" (${fmtCOP(tx.amount)})?`, () => {
+          state.transactions = state.transactions.filter(x => x.id !== tx.id);
+          saveState(); render(); showToast('Compra eliminada');
+        }, 'Eliminar');
+      }));
     }
 
     function renderConfig() {
@@ -2954,7 +3065,10 @@
               }
             }
           }
-          showToast(addedGoal ? 'Guardado y agregado al Radar de próximos pagos' : 'Movimiento guardado');
+          const routedToCC = payload.type === 'expense' && payload.payment !== 'cash';
+          showToast(routedToCC
+            ? `Compra registrada en Tarjetas de crédito (${state.cards[payload.payment]?.name || 'TC'})`
+            : (addedGoal ? 'Guardado y agregado al Radar de próximos pagos' : 'Movimiento guardado'));
         }
 
         // Auto-learn keyword into dictionary
@@ -2976,6 +3090,15 @@
       document.getElementById('filterType').addEventListener('change', renderQuincena);
       document.getElementById('filterPayment').addEventListener('change', renderQuincena);
       document.getElementById('filterReviewBtn').addEventListener('click', () => { state.filterReviewOnly = !state.filterReviewOnly; renderQuincena(); });
+      ['ccSearchInput', 'ccFilterCard', 'ccFilterCategory'].forEach(fid => {
+        const el = document.getElementById(fid);
+        if (el) {
+          el.addEventListener(fid === 'ccSearchInput' ? 'input' : 'change', () => {
+            renderTarjetas();
+            if (window.lucide && lucide.createIcons) lucide.createIcons();
+          });
+        }
+      });
 
       // Pocket move modal
       const openPocket = () => {
@@ -3176,7 +3299,8 @@
           rateMonthlyPct,
           color,
           payQuincena: (prevCard.payQuincena === 'Q2' || prevCard.payQuincena === 'SPLIT') ? prevCard.payQuincena : 'Q1',
-          deferToOtherQ: prevCard.deferToOtherQ || 0
+          deferToOtherQ: prevCard.deferToOtherQ || 0,
+          paidPeriods: prevCard.paidPeriods || {}
         };
         saveState(); closeCardModal(); render();
         showToast(isEdit ? 'Tarjeta actualizada' : 'Nueva tarjeta agregada');
