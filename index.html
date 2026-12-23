@@ -1437,6 +1437,32 @@
       };
     }
 
+    function getCardPrimaryQuincena(card) {
+      if (!card) return 'Q1';
+      if (card.payQuincena === 'Q1' || card.payQuincena === 'Q2') return card.payQuincena;
+      if (card.payQuincena === 'SPLIT') return 'SPLIT';
+      // Auto: corte 10–24 (ej. Nu 20) -> más cerca del sueldo del 15 (Q2); corte 25–31 o 1–9 (ej. Rappi 30) -> sueldo del 30/1 (Q1)
+      return (card.cutDay >= 10 && card.cutDay <= 24) ? 'Q2' : 'Q1';
+    }
+
+    function getCardImpactForMode(cardId, mode) {
+      const s = computeCardSummary(cardId);
+      if (mode === 'MES') return s.totalCurrent;
+      const primary = getCardPrimaryQuincena(s.card);
+      if (primary === 'SPLIT') return Math.round(s.totalCurrent / 2);
+      const deferred = Math.min(s.totalCurrent, Math.max(0, Number(s.card.deferToOtherQ) || 0));
+      if (mode === primary) return s.totalCurrent - deferred;
+      return deferred;
+    }
+
+    function getCardPayLabel(card) {
+      const p = getCardPrimaryQuincena(card);
+      if (p === 'SPLIT') return '50% Q1 / 50% Q2';
+      const base = p === 'Q2' ? 'Q2 (sueldo 15)' : 'Q1 (sueldo 30/1)';
+      const def = Number(card.deferToOtherQ) || 0;
+      return def > 0 ? `${base} · difiere ${fmtShortCOP(def)}` : base;
+    }
+
     function stepPeriod(dir) {
       if (state.mode === 'MES') {
         state.month += dir;
@@ -1668,12 +1694,15 @@
       const cashExp = pTxs.filter(t => t.type === 'expense' && t.payment === 'cash').reduce((s, t) => s + t.amount, 0);
       const essentialExp = pTxs.filter(t => t.type === 'expense' && t.payment === 'cash' && getPriority(t.category, t.subcategory) === 'essential').reduce((s, t) => s + t.amount, 0);
 
-      const cardSummaries = Object.keys(state.cards || {}).map(cid => computeCardSummary(cid));
+      const cardSummaries = Object.keys(state.cards || {}).map(cid => ({
+        ...computeCardSummary(cid),
+        periodImpact: getCardImpactForMode(cid, state.mode)
+      }));
       const totalCCQuota = cardSummaries.reduce((s, x) => s + x.totalCurrent, 0);
+      const ccPeriodImpact = cardSummaries.reduce((s, x) => s + x.periodImpact, 0);
       const ccBreakdown = cardSummaries.length
-        ? cardSummaries.map(x => `${x.card.name.replace(/^TC\s+/i, '')}: ${fmtShortCOP(x.totalCurrent)}`).join(' · ')
+        ? cardSummaries.map(x => `${x.card.name.replace(/^TC\s+/i, '')}: ${fmtShortCOP(x.periodImpact)} (${getCardPrimaryQuincena(x.card) === 'SPLIT' ? '½' : getCardPrimaryQuincena(x.card)})`).join(' · ')
         : 'Sin tarjetas configuradas';
-      const ccPeriodImpact = state.mode === 'MES' ? totalCCQuota : Math.round(totalCCQuota / 2);
 
       const activePocketContribs = state.annualGoals
         .filter(g => (g.contributionPerQ || 0) > 0 && !g.paused)
@@ -1894,8 +1923,7 @@
 
       const incT = baseList.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
       const cashT = baseList.filter(t => t.type === 'expense' && t.payment === 'cash').reduce((s, t) => s + t.amount, 0);
-      const totalCCAll = Object.keys(state.cards || {}).reduce((s, cid) => s + computeCardSummary(cid).totalCurrent, 0);
-      const ccQuotaPeriod = state.mode === 'MES' ? totalCCAll : Math.round(totalCCAll / 2);
+      const ccQuotaPeriod = Object.keys(state.cards || {}).reduce((s, cid) => s + getCardImpactForMode(cid, state.mode), 0);
       const netAvail = incT - cashT - ccQuotaPeriod;
 
       document.getElementById('ledgerMiniStats').innerHTML = `
@@ -2120,7 +2148,7 @@
                   <span class="inline-block w-3 h-3 rounded-full shrink-0" style="background:${s.card.color}"></span>
                   <span class="text-base font-bold text-slate-900 truncate">${s.card.name}</span>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5">Fecha de corte: <strong>día ${s.card.cutDay}</strong> de cada mes · <span class="font-mono text-[10px]">${s.card.color.toUpperCase()}</span></p>
+                <p class="text-xs text-slate-500 mt-0.5">Corte: <strong>día ${s.card.cutDay}</strong> · Se descuenta en: <strong class="text-teal-700">${getCardPayLabel(s.card)}</strong></p>
               </div>
               <div class="flex items-start gap-2 shrink-0">
                 <div class="text-right">
@@ -2143,6 +2171,21 @@
                 <input type="number" step="0.1" data-card-rate="${s.card.id}" value="${s.card.rateMonthlyPct}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold tabular-nums" />
               </div>
             </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="rounded-xl bg-teal-50/50 border border-teal-100 p-3">
+                <label class="text-slate-600 font-medium block mb-1">Quincena de pago</label>
+                <select data-card-payq="${s.card.id}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold">
+                  <option value="auto" ${(!s.card.payQuincena || s.card.payQuincena === 'auto') ? 'selected' : ''}>Auto (más cercana)</option>
+                  <option value="Q1" ${s.card.payQuincena === 'Q1' ? 'selected' : ''}>Q1 (sueldo 30/1)</option>
+                  <option value="Q2" ${s.card.payQuincena === 'Q2' ? 'selected' : ''}>Q2 (sueldo 15)</option>
+                  <option value="SPLIT" ${s.card.payQuincena === 'SPLIT' ? 'selected' : ''}>Dividir 50% / 50%</option>
+                </select>
+              </div>
+              <div class="rounded-xl bg-amber-50/40 border border-amber-100 p-3">
+                <label class="text-slate-600 font-medium block mb-1">Diferir a otra qna (COP)</label>
+                <input type="number" min="0" step="1" data-card-defer="${s.card.id}" value="${s.card.deferToOtherQ || 0}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold tabular-nums" />
+              </div>
+            </div>
             <div class="flex justify-between text-xs text-slate-600 pt-1 border-t border-slate-100 tabular-nums">
               <span>+ Nuevas cuotas este corte: <strong>${fmtCOP(s.addedToCurrent)}</strong></span>
               <span>Próximo corte: <strong>${fmtCOP(s.addedToNext)}</strong></span>
@@ -2160,6 +2203,18 @@
           inp.addEventListener('change', () => {
             state.cards[inp.dataset.cardRate].rateMonthlyPct = Math.max(0, Number(inp.value) || 0);
             saveState(); renderTarjetas();
+          });
+        });
+        grid.querySelectorAll('[data-card-payq]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            state.cards[sel.dataset.cardPayq].payQuincena = sel.value;
+            saveState(); render(); showToast('Quincena de pago actualizada');
+          });
+        });
+        grid.querySelectorAll('[data-card-defer]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            state.cards[inp.dataset.cardDefer].deferToOtherQ = Math.max(0, Math.round(Number(inp.value) || 0));
+            saveState(); render(); showToast('Monto diferido actualizado');
           });
         });
         grid.querySelectorAll('[data-edit-card]').forEach(b => b.addEventListener('click', () => openCardModal(b.dataset.editCard)));
@@ -2949,7 +3004,17 @@
           ? document.getElementById('cardColorHex').value
           : document.getElementById('cardColorPicker').value;
         const isEdit = Boolean(state.cards[id]);
-        state.cards[id] = { id, name, cutDay, baseStatement, rateMonthlyPct, color };
+        const prevCard = state.cards[id] || {};
+        state.cards[id] = {
+          id,
+          name,
+          cutDay,
+          baseStatement,
+          rateMonthlyPct,
+          color,
+          payQuincena: prevCard.payQuincena || 'auto',
+          deferToOtherQ: prevCard.deferToOtherQ || 0
+        };
         saveState(); closeCardModal(); render();
         showToast(isEdit ? 'Tarjeta actualizada' : 'Nueva tarjeta agregada');
       });
