@@ -943,8 +943,8 @@
 
     function createDefaultCards() {
       return {
-        nu: { id: 'nu', name: 'TC Nu', cutDay: 20, dueDay: 9, baseStatement: 320000, rateMonthlyPct: 2.1, color: '#8b5cf6', payQuincena: 'auto', deferToOtherQ: 0 },
-        rappi: { id: 'rappi', name: 'TC Rappi', cutDay: 30, dueDay: 9, baseStatement: 180000, rateMonthlyPct: 2.1, color: '#f97316', payQuincena: 'auto', deferToOtherQ: 0 }
+        nu: { id: 'nu', name: 'TC Nu', cutDay: 20, dueDay: 9, baseStatement: 320000, rateMonthlyPct: 2.1, color: '#8b5cf6', payQuincena: 'Q2', deferToOtherQ: 0 },
+        rappi: { id: 'rappi', name: 'TC Rappi', cutDay: 30, dueDay: 9, baseStatement: 180000, rateMonthlyPct: 2.1, color: '#f97316', payQuincena: 'Q1', deferToOtherQ: 0 }
       };
     }
 
@@ -1110,6 +1110,11 @@
             if (!Array.isArray(state.insightWidgets) || state.insightWidgets.length === 0) {
               state.insightWidgets = createDefaultWidgets();
             }
+            Object.values(state.cards || {}).forEach(c => {
+              if (!c.payQuincena || c.payQuincena === 'auto') {
+                c.payQuincena = (c.id === 'nu') ? 'Q2' : 'Q1';
+              }
+            });
             return;
           }
         }
@@ -1467,9 +1472,9 @@
 
     function getCardPrimaryQuincena(card) {
       if (!card) return 'Q1';
-      if (card.payQuincena === 'Q1' || card.payQuincena === 'Q2') return card.payQuincena;
+      if (card.payQuincena === 'Q2') return 'Q2';
       if (card.payQuincena === 'SPLIT') return 'SPLIT';
-      return resolveAutoPayQuincena(card.cutDay, card.dueDay || 9);
+      return 'Q1';
     }
 
     function getCardImpactForMode(cardId, mode) {
@@ -1973,14 +1978,46 @@
       const body = document.getElementById('ledgerTableBody');
       const empty = document.getElementById('ledgerEmptyState');
 
-      if (filtered.length === 0) {
+      // Highlighted synthetic "Pago TC" rows matching the exact amount deducted in this period
+      const ccPaymentRows = (!state.filterReviewOnly && fType !== 'income')
+        ? Object.keys(state.cards || {})
+            .filter(cid => fPay === 'ALL' || fPay === cid)
+            .map(cid => {
+              const card = state.cards[cid];
+              const amt = getCardImpactForMode(cid, state.mode);
+              if (amt <= 0) return '';
+              const labelText = `Pago TC ${card.name.replace(/^TC\s+/i, '')}`;
+              if (q && !labelText.toLowerCase().includes(q) && !'pago tc tarjeta'.includes(q)) return '';
+              return `
+                <tr style="background:${card.color}12">
+                  <td class="px-4 py-2.5 text-xs font-semibold whitespace-nowrap" style="color:${card.color}">Corte ${card.cutDay} · Lím ${card.dueDay || 9}</td>
+                  <td class="px-3 py-2.5 font-bold text-slate-900">
+                    <div class="flex items-center gap-1.5">
+                      <span>${labelText}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${card.color}">Pago TC</span>
+                    </div>
+                  </td>
+                  <td class="px-3 py-2.5 text-xs text-slate-600 whitespace-nowrap">Tarjetas · Cuota ${state.mode}</td>
+                  <td class="px-3 py-2.5 whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border" style="background:#ffffff;color:${card.color};border-color:${card.color}55">${getCardPayLabel(card)}</span>
+                  </td>
+                  <td class="px-3 py-2.5 text-right text-xs text-slate-400 tabular-nums">—</td>
+                  <td class="px-3 py-2.5 text-right font-bold tabular-nums whitespace-nowrap" style="color:${card.color}">-${fmtCOP(amt)}</td>
+                  <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                    <button data-goto-cards="1" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">Ajustar</button>
+                  </td>
+                </tr>`;
+            }).join('')
+        : '';
+
+      if (filtered.length === 0 && !ccPaymentRows) {
         body.innerHTML = '';
         empty.classList.remove('hidden');
         return;
       }
       empty.classList.add('hidden');
 
-      body.innerHTML = filtered.map(t => {
+      body.innerHTML = ccPaymentRows + filtered.map(t => {
         const isInc = t.type === 'income';
         const avgVal = !isInc ? (avgs.itemAvgLookup[t.item.trim().toLowerCase()] || 0) : 0;
         const payBadge = isInc
@@ -2012,6 +2049,7 @@
         `;
       }).join('');
 
+      body.querySelectorAll('[data-goto-cards]').forEach(b => b.addEventListener('click', () => switchView('tarjetas')));
       body.querySelectorAll('[data-edit-tx]').forEach(b => b.addEventListener('click', () => openTxModal(b.dataset.editTx)));
       body.querySelectorAll('[data-del-tx]').forEach(b => b.addEventListener('click', () => {
         const tx = state.transactions.find(x => x.id === b.dataset.delTx);
@@ -2202,10 +2240,9 @@
               <div class="rounded-xl bg-teal-50/50 border border-teal-100 p-3">
                 <label class="text-slate-600 font-medium block mb-1">Quincena de pago</label>
                 <select data-card-payq="${s.card.id}" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold">
-                  <option value="auto" ${(!s.card.payQuincena || s.card.payQuincena === 'auto') ? 'selected' : ''}>Auto (más cercana)</option>
-                  <option value="Q1" ${s.card.payQuincena === 'Q1' ? 'selected' : ''}>Q1 (sueldo 30/1)</option>
-                  <option value="Q2" ${s.card.payQuincena === 'Q2' ? 'selected' : ''}>Q2 (sueldo 15)</option>
-                  <option value="SPLIT" ${s.card.payQuincena === 'SPLIT' ? 'selected' : ''}>Dividir 50% / 50%</option>
+                  <option value="Q1" ${getCardPrimaryQuincena(s.card) === 'Q1' ? 'selected' : ''}>Q1 (1–15)</option>
+                  <option value="Q2" ${getCardPrimaryQuincena(s.card) === 'Q2' ? 'selected' : ''}>Q2 (16–fin)</option>
+                  <option value="SPLIT" ${getCardPrimaryQuincena(s.card) === 'SPLIT' ? 'selected' : ''}>Dividir 50% / 50%</option>
                 </select>
               </div>
               <div class="rounded-xl bg-amber-50/40 border border-amber-100 p-3">
@@ -3043,7 +3080,7 @@
           baseStatement,
           rateMonthlyPct,
           color,
-          payQuincena: prevCard.payQuincena || 'auto',
+          payQuincena: (prevCard.payQuincena === 'Q2' || prevCard.payQuincena === 'SPLIT') ? prevCard.payQuincena : 'Q1',
           deferToOtherQ: prevCard.deferToOtherQ || 0
         };
         saveState(); closeCardModal(); render();
